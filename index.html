@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuel Up Tycoon</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#e9eef8;--card:#fff;--ink:#0f1f3d;--mut:#5b6b8a;--blue:#1d4ed8;--or:#f97316;--led:#080a12;--bd:#d0d9ee;--ok:#15803d;--bad:#c2410c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0f1e;--card:#131a30;--ink:#eaf0ff;--mut:#93a1c4;--bd:#26304f;--ok:#4ade80;--bad:#fb923c}}
+:root[data-theme=dark]{--bg:#0a0f1e;--card:#131a30;--ink:#eaf0ff;--mut:#93a1c4;--bd:#26304f;--ok:#4ade80;--bad:#fb923c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif}
+main{max-width:480px;margin:0 auto;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:center;background:var(--blue);color:#fff;border-radius:14px;padding:10px 14px;border-bottom:4px solid var(--or)}
+.top b{font-size:22px;letter-spacing:.5px}.top b i{color:var(--or);font-style:normal}
+.top span{font-size:14px}
+.led{background:var(--led);border:3px solid #3b4a7a;border-radius:14px;margin-top:10px;padding:12px}
+.price{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.digits{font:700 56px/1 "Courier New",monospace;color:#ff8a1f;text-shadow:0 0 12px #ff6a00aa}
+.digits small{font-size:24px}
+.btn{background:#1d2a55;color:#fff;border:2px solid #3b4a7a;border-radius:12px;font-size:26px;width:56px;height:56px;cursor:pointer}
+.btn:active{transform:scale(.94)}
+.lab{color:#9fb0dc;font-size:13px;margin:6px 0 2px}
+svg{width:100%;height:110px;display:block;background:#0d1224;border-radius:8px}
+canvas{width:100%;height:auto;display:block;border-radius:14px;margin-top:10px;border:3px solid #3b4a7a}.bar{height:12px;background:var(--bd);border-radius:6px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--or);transition:width .3s}.tank{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-top:10px}.tank small{color:var(--mut)}.led .row button{background:#1d2a55;color:#fff;border-color:#3b4a7a}.led .row button.on{background:var(--or);border-color:var(--or)}.row button:disabled{opacity:.4}
+#login input{width:100%;padding:12px;margin-top:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--ink);font-size:16px}#login .go{width:100%;margin-top:6px;padding:13px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;cursor:pointer}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px}
+.stat small{color:var(--mut);display:block;font-size:12px}.stat b{font-size:18px}
+#news{margin-top:10px;background:var(--card);border-left:5px solid var(--or);border-radius:8px;padding:8px 10px;font-size:14px;min-height:38px}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}
+.row button.on{background:var(--or);color:#fff;border-color:var(--or)}
+h3{margin:14px 0 6px;font-size:16px}
+.up{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 10px;margin-bottom:6px}
+.up div small{display:block;color:var(--mut);font-size:12px}
+.up button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:9px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
+.up button:disabled{opacity:.4;cursor:default}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+#over{display:none;background:var(--bad);color:#fff;border-radius:12px;padding:12px;margin-top:10px;text-align:center}
+#over button{margin-top:8px;padding:8px 14px;border-radius:10px;border:0;font-size:15px}
+</style></head><body><main>
+<div class="top"><b>FUEL <i>UP</i></b><span id="day"></span><button id="adm" aria-label="Administration" style="display:none;background:none;border:0;font-size:22px;cursor:pointer">🛡️</button><button id="gear" aria-label="Paramètres" style="background:none;border:0;font-size:22px;cursor:pointer">⚙️</button></div>
+<canvas id="sc" width="960" height="300"></canvas>
+<div class="led">
+ <div class="row" id="ft"></div>
+ <div class="lab">Ton prix à la pompe · Rival (essence) : <b id="rv"></b></div>
+ <div class="price">
+  <button class="btn" id="m" aria-label="Baisser le prix">−</button>
+  <div class="digits"><small>$</small><span id="pr"></span><small>/L</small></div>
+  <button class="btn" id="p" aria-label="Augmenter le prix">+</button>
+ </div>
+ <div class="lab">Tendance du prix du carburant (ligne orange : ton prix)</div>
+ <svg id="ch" viewBox="0 0 300 110" preserveAspectRatio="none"></svg>
+</div>
+<div class="stats">
+ <div class="stat"><small>Caisse</small><b id="cash"></b></div>
+ <div class="stat"><small>Recettes du jour</small><b id="dp"></b></div>
+ <div class="stat"><small>Coût d'achat / L</small><b id="cost"></b></div>
+ <div class="stat"><small>Réputation · Demande</small><b id="rep"></b></div>
+</div>
+<div class="tank"><small>Citerne (livraison 25 $, −3 %/jour d'évaporation)</small> <b id="tk"></b><div class="bar"><i id="tb"></i></div><div class="row"><button id="b100"></button><button id="bf"></button></div></div>
+<div class="tank"><small>Banque et marché</small> <b id="ln"></b><div class="row"><button id="lb">Emprunter 500 $</button><button id="lr">Rembourser</button></div><div class="row"><button id="fc"></button><button id="pb">Pub 80 $</button></div></div>
+<div id="news">Ouverture de la station. Fixe ton prix !</div>
+<div class="row"><button id="pause">⏸ Pause</button><button id="sp">Vitesse ×1</button><button id="rs">Recommencer</button><button id="snd">🔇 Son</button><button id="df"></button><button id="rk" style="display:none">🏆 Classement</button></div>
+<div id="over"><b id="ot"></b><br><button id="again">Rejouer</button></div>
+<h3>Améliorations</h3><div id="ups"></div><h3>Missions</h3><div id="ms"></div><h3>Stats et succès</h3><div class="stat" id="sx" style="font-size:13px;line-height:1.5"></div>
+</main>
+<div id="admin" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:12;align-items:center;justify-content:center;padding:12px"><div style="background:var(--card);color:var(--ink);border-radius:14px;padding:14px;width:100%;max-width:520px;max-height:92%;overflow:auto"><b style="font-size:18px">🛡️ Administration</b><div id="as" style="margin:8px 0;font-size:14px"></div><div id="ap" style="overflow-x:auto"></div><h3>Journal d'activité</h3><input id="af" placeholder="Filtrer (nom, action…)" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--ink)"><div id="ae" style="font-size:13px;margin-top:6px"></div><div class="row"><button id="ac">Vider le journal</button><button id="ax" style="background:var(--blue);color:#fff">Fermer</button></div></div></div>
+<div id="rank" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:11;align-items:center;justify-content:center;padding:14px"><div style="background:var(--card);color:var(--ink);border-radius:14px;padding:14px;width:100%;max-width:400px;max-height:90%;overflow:auto"><b style="font-size:18px">🏆 Classement en ligne</b><div id="rl" style="margin:10px 0"></div><div class="row"><button id="rx" style="background:var(--blue);color:#fff">Fermer</button></div></div></div>
+<div id="login" style="display:none;position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:24px 16px"><div style="max-width:360px;margin:6vh auto 0">
+<div class="top" style="justify-content:center"><b>FUEL <i>UP</i></b></div>
+<button id="ow" class="go" style="display:none;margin:12px 0 4px">⚡ Entrer en tant que propriétaire</button>
+<div class="row"><button id="lt1" class="on">Connexion</button><button id="lt2">Créer un compte</button></div>
+<input id="lu" placeholder="Nom d'utilisateur" maxlength="20" autocomplete="username" autocapitalize="none">
+<input id="lp" type="password" placeholder="Mot de passe" autocomplete="current-password">
+<input id="lc" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password" style="display:none">
+<label style="font-size:14px;display:block;margin-top:8px"><input id="sp2" type="checkbox" style="width:auto"> Afficher le mot de passe</label>
+<div id="lm" style="color:var(--bad);min-height:24px;font-size:14px;margin:8px 0 4px"></div>
+<button id="lg" class="go">Se connecter</button>
+<p style="font-size:12px;color:var(--mut)">Les comptes sont enregistrés uniquement sur cet appareil, avec le mot de passe protégé par un hachage. Si tu l'oublies, il ne peut pas être récupéré.<br>L'administrateur voit ton nom de joueur, tes connexions et tes actions dans le jeu (jamais ton mot de passe). Ton nom et ton score apparaissent dans le classement en ligne.</p></div></div>
+<div id="set" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:8;align-items:center;justify-content:center;padding:16px"><div style="background:var(--card);color:var(--ink);border-radius:14px;padding:14px;width:100%;max-width:400px;max-height:90%;overflow:auto"><b style="font-size:18px">⚙️ Paramètres</b> <small id="who"></small><div id="sb"></div>
+<div class="row"><button id="rt">Rejouer le tutoriel</button></div><div class="row"><button id="rg">Nouvelle partie</button><button id="ra">Tout effacer</button></div><div class="row"><button id="lo">Se déconnecter</button><button id="da">Supprimer le compte</button></div><div class="row"><button id="sx2" style="background:var(--blue);color:#fff">Fermer</button></div></div></div>
+<div id="tut" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9;align-items:center;justify-content:center;padding:20px"><div style="background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:340px"><p id="tt" style="margin:0 0 12px"></p><button id="tn" class="btn" style="width:auto;padding:0 18px;font-size:16px;background:var(--blue)"></button></div></div>
+<script>
+const $=i=>document.getElementById(i),R=Math.random;
+const f=(n,d=2)=>n.toFixed(d), M=n=>(n<0?"−":"")+"$"+Math.abs(Math.round(n));
+let ACC={users:{},cur:null};try{ACC=JSON.parse(localStorage.getItem("fuelacc"))||ACC}catch(e){}
+if(!ACC.users)ACC.users={};
+const USER=ACC.cur&&ACC.users[ACC.cur]?ACC.cur:null;
+const saveA=()=>{try{localStorage.setItem("fuelacc",JSON.stringify(ACC))}catch(e){}};
+let META={rb:0,best:0,tot:0,diff:1,tut:0,ach:[],cfg:{snd:0,vol:5,theme:0,spd:1,anim:1,hide:1,auto:0,news:1}};try{Object.assign(META,JSON.parse(localStorage.getItem("fuelmeta_"+USER)||"{}"))}catch(e){}
+const saveM=()=>{try{localStorage.setItem("fuelmeta_"+USER,JSON.stringify(META))}catch(e){}};
+let S,timer;
+const init=()=>({cash:300+100*META.rb,day:1,hr:0,price:1.4,cost:1.0,drift:0,hist:Array(30).fill(1),pumps:1,tank:300,v:3,loan:0,fut:null,wx:0,war:0,adv:0,repaid:0,tl:0,rv:1.5,pr:[1.4,1.5,2.0],tk:[300,150,0],f:0,prem:0,cs:0,mc:0,wash:0,sta:1,md:[],dsv:0,drup:0,nr:0,psold:0,boom:0,brk:0,shop:0,ads:0,rep:1,deal:0,dp:0,dem:1,run:true,speed:META.cfg.spd,over:false});
+const UPS=[
+ {n:"Pompe supplémentaire",k:"pumps",d:"Sert 3 voitures de plus par heure",c:s=>250*s.pumps,max:6,lvl:s=>s.pumps-1},
+ {n:"Snack Shop",k:"shop",d:"Les clients achètent des snacks",c:s=>200+150*s.shop,max:5,lvl:s=>s.shop},
+ {n:"Panneau « Drive More »",k:"ads",d:"+40% de clients qui arrivent",c:s=>180+120*s.ads,max:5,lvl:s=>s.ads},
+ {n:"Contrat pétrolier",k:"deal",d:"−5% sur le prix d'achat",c:s=>300+200*s.deal,max:5,lvl:s=>s.deal},
+ {n:"Grande citerne",k:"tl",d:"+200 L de capacité",c:s=>150+100*s.tl,max:5,lvl:s=>s.tl},
+ {n:"Pompe premium",k:"prem",d:"Débloque le carburant premium",c:s=>400,max:1,lvl:s=>s.prem},
+ {n:"Caissier",k:"cs",d:"+2 voitures/h · 20 $/jour",c:s=>150+100*s.cs,max:4,lvl:s=>s.cs},
+ {n:"Mécanicien",k:"mc",d:"Moins de pannes et d'amendes · 25 $/jour",c:s=>200+150*s.mc,max:2,lvl:s=>s.mc},
+ {n:"Lavage auto",k:"wash",d:"Les clients lavent leur voiture (+6 $)",c:s=>250+200*s.wash,max:3,lvl:s=>s.wash},
+ {n:"Nouvelle station",k:"sta",d:"Revenu passif chaque jour (−40 $ de frais)",c:s=>900*s.sta,max:4,lvl:s=>s.sta-1}
+];
+const GR=[1.7,1.6,1.6,1.7,1.6,1,1.6,1.7,1.7,1.8];UPS.forEach((u,i)=>{const b=u.c(init());u.c=q=>Math.round(b*GR[i]**u.lvl(q))});
+const NEWS=[["Le pétrole s'envole !",.03],["Tensions sur le marché : les prix montent.",.015],["Marché calme.",0],["Surproduction : le carburant baisse.",-.02],["Accord de production : forte baisse !",-.035]];
+const CM=[1,1.05,1.4];
+function buy(){return S.cost*(1-.05*S.deal)*CM[S.f]}
+function fair(){return S.cost*1.4}
+function demand(){const x=fair();return Math.max(0,Math.min(1.6,1-(S.price-x)/x*2.2))}
+const fF=f=>fair()*CM[f];
+const demf=f=>Math.max(0,Math.min(1.6,1-(S.pr[f]-fF(f))/fF(f)*2.2));
+const pick=()=>{const r=R();return r<.6?0:r<.9?1:(S.prem?2:0)};
+const MS=[["Sers 30 voitures en un jour",s=>s.dsv>=30,120],["Finis un jour sans rupture",s=>s.nr,100],["Atteins 1 000 $ en caisse",s=>s.cash>=1000,150],["Réputation 1,3★",s=>s.rep>=1.3,200],["Vends du carburant premium",s=>s.psold,100],["Ouvre une 2e station",s=>s.sta>=2,250]];
+const ACH=[["100 voitures servies",()=>META.tot>=100],["1 000 voitures servies",()=>META.tot>=1000],["Tenir 10 jours",s=>s.day>=10],["Rembourser un prêt",s=>s.repaid],["3 stations",s=>s.sta>=3],["Renaître une fois",()=>META.rb>=1]];
+function checkM(){ACH.forEach((a,i)=>{if(!META.ach.includes(i)&&a[1](S)){META.ach.push(i);saveM();lg("succès",a[0]);$("news").textContent="Succès : "+a[0]}});MS.forEach((m,i)=>{if(!S.md[i]&&m[1](S)){S.md[i]=1;S.cash+=m[2];$("news").textContent="Mission réussie : "+m[0]+" (+"+M(m[2])+")"}})}
+function sel(i){if(i==2&&!S.prem)return;S.pr[S.f]=S.price;S.tk[S.f]=S.tank;S.f=i;S.price=S.pr[i];S.tank=S.tk[i];draw()}
+function tick(){
+ if(!S.run||S.over||(META.cfg.hide&&document.hidden))return;
+ S.pr[S.f]=S.price;S.tk[S.f]=S.tank;
+ S.cost=Math.max(.5,S.cost*(1+S.drift+(R()-.5)*.045));
+ S.hist.push(S.cost);S.hist.shift();
+ S.rv=Math.max(.5,S.rv+(fair()*(.9+R()*.25)-S.rv)*.15);if(S.war>0){S.war--;S.rv=Math.max(.5,S.pr[0]-.1)}else if(R()<.12){S.war=6;S.rv=Math.max(.5,S.pr[0]-.1);$("news").textContent="Guerre des prix ! La rivale casse ses prix. Réponds avec une pub ou tiens ton prix."}
+ const rs=Math.max(.2,Math.min(1.4,1+(S.rv-S.pr[0])/fair()*3));
+ const arr=Math.round(4*(1+.4*S.ads)*S.rep*rs*(S.boom?1.5:1)*(S.hr>=13?.6:1)*(.7+R()*.6)*(S.adv>0?1.35:1)*(1+.1*META.rb)*[1.15,1,.9][META.diff]*(S.wx==1?.9:S.wx==2?1.1:1));
+ const cap=S.pumps*3+S.cs*2-(S.brk?3:0);
+ let srv=0,lost=0,p=0;if(S.adv>0)S.adv--;
+ for(let i=0;i<arr;i++){
+  const t=R(),tb=t>=.4&&t<.55?1:0,tp=t<.15?"t":t<.4?"x":"n";let f=pick(),Lb=25+R()*20;
+  if(tp=="t"){f=1;Lb=60+R()*25}else if(tp=="x"){f=0;Lb=15+R()*8}
+  if(R()>demf(f)+tb*.4)continue;
+  if(srv>=cap){lost++;continue}
+  const L=Math.min(Lb,S.tk[f]);
+  if(L<1){lost++;S.drup=1;continue}
+  S.tk[f]-=L;srv++;let g=S.pr[f]*L;
+  if(R()<.3+.1*S.shop+tb*.3)g+=2+3*S.shop;
+  if(S.wash&&R()<.1+.1*S.wash+(S.wx==1?.3:0))g+=6;
+  if(f==2)S.psold=1;
+  p+=g;car(true,g,tp)}
+ for(let i=0;i<lost;i++)car(false,0);
+ S.cash+=p;S.dp+=p;S.dsv+=srv;META.tot+=srv;
+ if(META.cfg.auto){const cp=400+200*S.tl;[0,1].forEach(i=>{if(S.tk[i]<.2*cp){const c=S.cost*(1-.05*S.deal)*CM[i],L=Math.min(cp-S.tk[i],(S.cash-25)/c);if(L>=1){S.tk[i]+=L;S.cash-=L*c+25}}})}
+ S.tank=S.tk[S.f];
+ const dem=S.dem=demf(0);
+ S.rep=Math.max(.6,Math.min(1.5,S.rep+(dem>.9?.01:-.01)-lost*.008));
+ if(S.tk[0]<1||S.tk[1]<1)$("news").textContent="Rupture de carburant ! Remplis la citerne.";
+ checkM();
+ if(++S.hr>=16)endDay();
+ draw();
+}
+function endDay(){
+ const exp=Math.round((60+18*S.pumps+10*S.shop+30*S.cs+35*S.mc+(S.sta-1)*60)*[.8,1,1.25][META.diff]);
+ const inc=Math.round((S.sta-1)*90*S.rep);
+ S.cash+=inc-exp;
+ if(!S.drup&&S.day>1)S.nr=1;
+ S.tk=S.tk.map(t=>t*(S.wx==2?.94:.97));S.tank=S.tk[S.f];S.loan*=1.04;META.best=Math.max(META.best,S.dp);
+ const n=NEWS[Math.floor(R()*NEWS.length)];S.drift=n[1];
+ let msg=n[0];S.boom=0;S.brk=0;const r=R();
+ S.wx=R()<.6?0:R()<.65?1:2;msg+=[""," Il pleut."," Canicule !"][S.wx];
+ if(S.fut&&S.day+1>=S.fut.due){const room=400+200*S.tl-S.tk[0];S.tk[0]+=Math.min(room,S.fut.L);S.tank=S.tk[S.f];msg+=" Livraison du contrat reçue.";S.fut=null}
+ if(r<.1){S.brk=1;if(S.mc&&R()<.5)S.brk=0;msg+=S.brk?" Une pompe est en panne aujourd'hui.":" Ton mécanicien a évité une panne."}
+ else if(r<.2){const a=Math.round(80/(1+S.mc));S.cash-=a;msg+=" Contrôle : amende de "+M(a)+"."}
+ else if(r<.3){S.boom=1;msg+=" Week-end de départs : +50% de trafic !"}
+ else if(r<.4){S.cost*=1.1;msg+=" Grève des livreurs : le prix d'achat grimpe."}
+ S.dsv=0;S.drup=0;S.day++;S.hr=0;S.dp=0;if(S.day%5==0)lg("jour "+S.day,M(S.cash));
+ $("news").textContent="Jour "+S.day+" — "+msg+" Frais : "+M(exp)+(inc?", revenu des autres stations : "+M(inc):"")+".";
+ if(S.cash<-150||S.loan>2500){S.over=true;lg("faillite","jour "+S.day);$("ot").textContent="Faillite au jour "+S.day+". Les créanciers ferment la station.";$("over").style.display="block"}
+ else if(S.cash-S.loan>=15000){S.over=true;S.won=1;META.rb++;saveM();lg("victoire","jour "+S.day+" · renaissance "+META.rb);$("ot").textContent="Bravo ! Tu as 15 000 $ au jour "+S.day+". Empire du carburant ! Renaissance : +10 % de clients et +100 $ au départ.";$("over").style.display="block"}
+}
+function draw(){
+ $("pr").textContent=f(S.price);$("rv").textContent="$"+f(S.rv)+(S.rv<(S.f?S.pr[0]:S.price)?" (moins cher)":" (plus cher)");
+ $("day").textContent="Jour "+S.day+" · "+(6+S.hr)+"h "+["☀️","🌧️","🔥"][S.wx]+(S.sta>1?" · "+S.sta+" stations":"");
+ $("cash").textContent=M(S.cash);$("cash").className=S.cash<0?"neg":"";
+ $("dp").textContent=M(S.dp);$("dp").className=S.dp>=0?"pos":"neg";
+ $("cost").textContent="$"+f(buy());
+ $("rep").textContent=f(S.rep,1)+"★ · "+Math.round(S.dem*100)+"%";
+ const h=S.hist,lo=Math.min(...h,S.price)*.9,hi=Math.max(...h,S.price)*1.1,y=v=>105-(v-lo)/(hi-lo)*100;
+ const pts=h.map((v,i)=>(i/(h.length-1)*300)+","+y(v)).join(" ");
+ const up=h[h.length-1]>=h[0];
+ $("ch").innerHTML='<polyline points="'+pts+'" fill="none" stroke="'+(up?"#f87171":"#4ade80")+'" stroke-width="2.5"/><line x1="0" x2="300" y1="'+y(S.price)+'" y2="'+y(S.price)+'" stroke="#ff8a1f" stroke-width="2" stroke-dasharray="6 4"/>';
+ const cp=400+200*S.tl,need=cp-S.tank;$("tk").textContent=Math.round(S.tank)+" / "+cp+" L";$("tb").style.width=S.tank/cp*100+"%";
+ $("b100").textContent="+100 L ("+M(100*buy()+25)+")";$("bf").textContent="Plein ("+M(need*buy()+25)+")";
+ $("b100").disabled=need<1||S.cash<buy()+25;$("bf").disabled=need<1||S.cash<buy()+25;
+ $("ft").innerHTML=["Essence","Diesel","Premium"].map((n,i)=>'<button data-i="'+i+'" class="'+(S.f==i?"on":"")+'">'+(i==2&&!S.prem?"🔒 ":"")+n+'</button>').join("");
+ $("ms").innerHTML=MS.map((m,i)=>'<div class="up"><div>'+(S.md[i]?"✅ ":"⬜ ")+m[0]+'</div><b>+'+M(m[2])+'</b></div>').join("");
+ $("sp").textContent="Vitesse ×"+S.speed;
+ $("ln").textContent=S.loan>0?"Dette : "+M(S.loan)+" (+4 %/jour)":"Aucun prêt";
+ $("lb").disabled=S.loan>=1500;$("lr").disabled=S.loan<1||S.cash<1;
+ $("fc").textContent=S.fut?"Contrat : "+S.fut.L+" L (jour "+S.fut.due+")":"Contrat 300 L (3 j)";$("fc").disabled=!!S.fut||S.cash<300*S.cost*(1-.05*S.deal)*.92;
+ $("pb").disabled=S.cash<80;$("df").textContent="Difficulté : "+["Facile","Normal","Difficile"][META.diff];
+ $("sx").innerHTML="🗺️ "+"⛽".repeat(S.sta)+"<br>Meilleur jour : "+M(META.best)+" · Voitures : "+META.tot+" · Renaissances : "+META.rb+"<br>🏆 "+META.ach.length+"/"+ACH.length+" : "+ACH.map((a,i)=>(META.ach.includes(i)?"✅ ":"⬜ ")+a[0]).join(" · ");
+ $("ups").innerHTML=UPS.map((u,i)=>{const l=u.lvl(S),mx=l>=u.max,c=u.c(S);
+  return '<div class="up"><div><b>'+u.n+'</b> (niv. '+l+'/'+u.max+')<small>'+u.d+'</small></div><button data-i="'+i+'" '+(mx||S.cash<c?"disabled":"")+'>'+(mx?"Max":M(c))+'</button></div>'}).join("");
+}
+$("ups").onclick=e=>{const b=e.target.closest("button");if(!b||S.over)return;const u=UPS[b.dataset.i];
+ if(u.lvl(S)>=u.max||S.cash<u.c(S))return;S.cash-=u.c(S);S[u.k]++;lg("achat",u.n+" → niv. "+u.lvl(S));draw();save()};
+$("ft").onclick=e=>{const b=e.target.closest("button");if(b)sel(+b.dataset.i)};
+$("m").onclick=()=>{S.price=Math.max(.5,Math.round((S.price-.05)*100)/100);draw()};
+$("p").onclick=()=>{S.price=Math.min(9.99,Math.round((S.price+.05)*100)/100);draw()};
+$("pause").onclick=()=>{S.run=!S.run;$("pause").textContent=S.run?"⏸ Pause":"▶ Reprendre";$("pause").className=S.run?"":"on"};
+$("sp").onclick=()=>{S.speed=S.speed%3+1;$("sp").textContent="Vitesse ×"+S.speed;loop()};
+function reset(){S=init();lg("nouvelle partie");cars.length=0;rsv.length=0;$("over").style.display="none";$("pause").textContent="⏸ Pause";$("pause").className="";$("sp").textContent="Vitesse ×"+S.speed;$("news").textContent="Ouverture de la station. Fixe ton prix !";loop();draw()}
+$("rs").onclick=reset;$("again").onclick=reset;
+function loop(){clearInterval(timer);timer=setInterval(tick,1000/S.speed)}
+function save(){try{localStorage.setItem("fuelup_"+USER,JSON.stringify(S))}catch(e){}}
+try{const s=localStorage.getItem("fuelup_"+USER);if(s){S=JSON.parse(s);if(S.over||S.pr==null||S.v!=3)S=init()}}catch(e){}
+if(!S)S=init();
+function refill(n){const cp=400+200*S.tl;const L=Math.min(n,cp-S.tank,(S.cash-25)/buy());if(L<1)return;S.tank+=L;S.cash-=L*buy()+25;draw();save()}
+$("b100").onclick=()=>refill(100);$("bf").onclick=()=>refill(1e9);
+let snd=!!META.cfg.snd,ac;
+function beep(){if(!snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=META.cfg.vol/200;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.08)}catch(e){}}
+$("snd").onclick=()=>{snd=!snd;META.cfg.snd=snd;saveM();$("snd").textContent=snd?"🔊 Son":"🔇 Son";beep()};
+const cv=$("sc"),cx=cv.getContext("2d");cx.scale(2,2);
+const cars=[],fl=[],rsv=[],COL=["#dc2626","#2563eb","#9ca3af","#eab308","#16a34a","#f8fafc"];
+const px=i=>130+i*50;
+function car(stop,g,ty){setTimeout(()=>{let pi=-1;
+ if(stop){for(let i=0;i<S.pumps;i++)if(!rsv[i]){pi=i;break}}
+ if(pi>=0)rsv[pi]=1;
+ cars.push({x:-40,pi,ty,st:stop&&pi<0&&cars.filter(k=>k.st==3).length<2?3:0,t:0,g,c:ty=="x"?"#facc15":ty=="t"?"#f97316":stop?COL[Math.floor(R()*COL.length)]:"#6b7280"})},R()*700/S.speed)}
+let lt=0;
+function anim(t){const dt=Math.min(.05,(t-lt)/1000)*(S.run?S.speed:0);lt=t;
+ for(const c of cars){
+  if(c.pi>=0&&c.st==0){c.x+=110*dt;if(c.x>=px(c.pi)){c.x=px(c.pi);c.st=1}}
+  else if(c.st==1){c.t+=dt;if(c.t>1.3){c.st=2;rsv[c.pi]=0;fl.push({x:c.x,y:100,t:0,s:"+"+M(c.g)});beep()}}
+  else if(c.st==3){const ix=cars.filter(k=>k.st==3).indexOf(c),tx=85-40*ix;c.x=Math.min(tx,c.x+110*dt);c.w=(c.w||0)+dt;
+   const fi=[...Array(S.pumps).keys()].find(i=>!rsv[i]);if(fi!=null){c.pi=fi;rsv[fi]=1;c.st=0}else if(c.w>6)c.st=2}
+  else c.x+=(c.pi>=0?130:150)*dt}
+ for(let i=cars.length-1;i>=0;i--)if(cars[i].x>520)cars.splice(i,1);
+ for(let i=fl.length-1;i>=0;i--){fl[i].t+=dt;fl[i].y-=20*dt;if(fl[i].t>1.2)fl.splice(i,1)}
+ if(META.cfg.anim)scene();requestAnimationFrame(anim)}
+function scene(){
+ const g=cx.createLinearGradient(0,0,0,150);g.addColorStop(0,"#7dd3fc");g.addColorStop(1,"#fde7c0");cx.fillStyle=g;cx.fillRect(0,0,480,150);
+ [[0,30,50,90,"#b45f3c"],[50,50,40,70,"#c08a5c"],[90,60,35,60,"#9a6b4f"]].forEach(b=>{cx.fillStyle=b[4];cx.fillRect(b[0],b[1],b[2],b[3]);cx.fillStyle="#fde68a";for(let y=b[1]+6;y<b[1]+b[3]-12;y+=16)for(let x=b[0]+6;x<b[0]+b[2]-8;x+=14)cx.fillRect(x,y,6,8)});
+ cx.fillStyle="#3f3f46";cx.fillRect(0,112,480,38);cx.fillStyle="#e5e7eb";for(let x=0;x<480;x+=40)cx.fillRect(x,134,20,2);
+ if(S.ads>0){cx.fillStyle="#1e3a8a";cx.fillRect(6,4,74,24);cx.fillStyle="#fff";cx.font="bold 10px sans-serif";cx.fillText("Drive More x"+S.ads,10,20)}
+ cx.fillStyle=S.shop>0?"#1e40af":"#4b5563";cx.fillRect(398,74,78,38);cx.fillStyle=S.shop>0?"#fde68a":"#374151";cx.fillRect(404,90,66,18);
+ cx.fillStyle="#fff";cx.font="bold 9px sans-serif";cx.fillText(S.shop>0?"Snack Shop "+S.shop:"Local vide",404,85);
+ cx.fillStyle="#cbd5e1";cx.fillRect(112,66,6,46);cx.fillRect(382,66,6,46);
+ cx.fillStyle="#1d4ed8";cx.fillRect(100,48,300,18);cx.fillStyle="#f97316";cx.fillRect(100,64,300,3);
+ cx.font="bold 14px Trebuchet MS,sans-serif";cx.fillStyle="#fff";cx.fillText("FUEL",222,62);cx.fillStyle="#f97316";cx.fillText("UP",262,62);
+ for(let i=0;i<S.pumps;i++){const x=px(i);cx.fillStyle=S.tank<1?"#7f1d1d":"#2563eb";cx.fillRect(x-7,86,14,26);cx.fillStyle="#f97316";cx.fillRect(x-5,90,10,6);if(rsv[i]){cx.fillStyle="#4ade80";cx.fillRect(x-2,100,4,4)}}
+ if(S.tank<1){cx.fillStyle="#ef4444";cx.font="bold 12px sans-serif";cx.fillText("RUPTURE DE CARBURANT",170,40)}
+ for(const c of cars){const o=(c.pi>=0||c.st==3)?0:12;if(c.ty=="t"){cx.fillStyle="#475569";cx.fillRect(c.x-30,108+o,26,20)}cx.fillStyle=c.c;cx.fillRect(c.x-17,118+o,34,10);cx.fillRect(c.x-9,111+o,18,8);cx.fillStyle="#bae6fd";cx.fillRect(c.x-7,113+o,14,5);cx.fillStyle="#fde047";cx.fillRect(c.x+15,121+o,3,3);if(c.ty=="x"){cx.fillStyle="#111";cx.fillRect(c.x-3,108+o,6,3)}cx.fillStyle="#111";[-10,10].forEach(w=>{cx.beginPath();cx.arc(c.x+w,128+o,4,0,7);cx.fill()})}
+ cx.fillStyle="#7f1d1d";cx.fillRect(404,4,72,24);cx.fillStyle="#fff";cx.font="bold 10px sans-serif";cx.fillText("Rival $"+f(S.rv),410,20);
+ if(S.wx==1){cx.fillStyle="rgba(30,41,90,.25)";cx.fillRect(0,0,480,150);cx.strokeStyle="rgba(186,230,253,.7)";cx.beginPath();const T=performance.now();for(let i=0;i<40;i++){const rx=(i*37+T/6)%480,ry=(i*53+T/3)%150;cx.moveTo(rx,ry);cx.lineTo(rx-3,ry+9)}cx.stroke()}
+ if(S.wx==2){cx.fillStyle="rgba(250,204,21,.18)";cx.fillRect(0,0,480,150)}
+ const h=6+S.hr,n=Math.max(0,Math.min(1,(h-17)/4));
+ if(h>=15&&h<19){cx.fillStyle="rgba(251,146,60,"+Math.min(.2,(h-14)*.05)+")";cx.fillRect(0,0,480,150)}
+ cx.fillStyle="rgba(10,15,45,"+n*.5+")";cx.fillRect(0,0,480,150);
+ cx.fillStyle="rgba(253,224,71,"+n*.3+")";cx.fillRect(100,67,300,45);
+ cx.font="bold 11px sans-serif";cx.fillStyle="#4ade80";for(const f of fl)cx.fillText(f.s,f.x-14,f.y)}
+$("lb").onclick=()=>{S.loan=Math.min(1500,S.loan+500);S.cash+=500;lg("prêt","500 $");draw()};
+$("lr").onclick=()=>{const a=Math.min(S.cash,S.loan);S.cash-=a;S.loan-=a;if(S.loan<1){S.loan=0;S.repaid=1}draw()};
+$("fc").onclick=()=>{const c=300*S.cost*(1-.05*S.deal)*.92;if(S.fut||S.cash<c)return;S.cash-=c;S.fut={L:300,due:S.day+3};draw()};
+$("pb").onclick=()=>{if(S.cash<80)return;S.cash-=80;S.adv=8;draw()};
+$("df").onclick=()=>{META.diff=(META.diff+1)%3;saveM();draw()};
+const TT=["Bienvenue ! Fixe ton prix près du prix du marché : la courbe est le coût du carburant, la ligne orange est ton prix.","Remplis ta citerne : sans carburant, tes clients partent. Chaque livraison coûte 25 $.","Achète des améliorations. Leur prix augmente à chaque niveau, choisis bien.","Un prêt coûte 4 % par jour, utilise-le avec prudence. Les missions rapportent de l'argent. Bonne chance !"];
+let ti=0;
+function tut(){const o=$("tut");if(ti>=TT.length){o.style.display="none";META.tut=1;saveM();S.run=true;return}o.style.display="flex";$("tt").textContent=TT[ti];$("tn").textContent=ti<TT.length-1?"Suivant":"Compris"}
+$("tn").onclick=()=>{ti++;tut()};
+const SR=[["snd","Son","chk"],["vol","Volume","rng"],["theme","Thème","sel",["Auto","Clair","Sombre"]],["diff","Difficulté","sel",["Facile","Normal","Difficile"]],["spd","Vitesse par défaut","sel",["×1","×2","×3"]],["anim","Animations de la scène","chk"],["hide","Pause si l'onglet est caché","chk"],["auto","Plein auto sous 20 %","chk"],["news","Afficher les actualités","chk"]];
+const gv=k=>k=="snd"?snd:k=="diff"?META.diff:k=="spd"?META.cfg.spd-1:META.cfg[k];
+function renderSet(){$("sb").innerHTML=SR.map(r=>{const k=r[0],v=gv(k);let c;
+ if(r[2]=="chk")c='<input type="checkbox" data-k="'+k+'" '+(v?"checked":"")+'>';
+ else if(r[2]=="rng")c='<input type="range" min="0" max="10" data-k="'+k+'" value="'+v+'">';
+ else c='<select data-k="'+k+'">'+r[3].map((o,i)=>'<option value="'+i+'" '+(v==i?"selected":"")+'>'+o+'</option>').join("")+'</select>';
+ return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--bd)"><span>'+r[1]+'</span>'+c+'</label>'}).join("")}
+function applyCfg(){const r=document.documentElement,t=META.cfg.theme;if(t==1)r.dataset.theme="light";else if(t==2)r.dataset.theme="dark";else delete r.dataset.theme;
+ $("news").style.display=META.cfg.news?"":"none";$("snd").textContent=snd?"🔊 Son":"🔇 Son";$("who").textContent=USER?"· "+USER.slice(2):""}
+function setv(k,v){if(k=="snd"){snd=!!v;META.cfg.snd=snd}else if(k=="diff")META.diff=v;else if(k=="spd"){META.cfg.spd=v+1;S.speed=v+1;loop()}else META.cfg[k]=v;applyCfg();saveM();draw()}
+$("sb").onchange=$("sb").oninput=e=>{const t=e.target,k=t.dataset.k;if(k)setv(k,t.type=="checkbox"?t.checked:+t.value)};
+let wasRun=true;
+const closeSet=()=>{$("set").style.display="none";S.run=wasRun};
+$("gear").onclick=()=>{wasRun=S.run;S.run=false;renderSet();$("set").style.display="flex"};
+$("sx2").onclick=closeSet;
+$("rt").onclick=()=>{$("set").style.display="none";ti=0;S.run=false;tut()};
+function two(id,fn){const b=$(id),t=b.textContent;b.onclick=()=>{if(b.dataset.a){b.dataset.a="";b.textContent=t;fn()}else{b.dataset.a=1;b.textContent="Confirmer ?";setTimeout(()=>{b.dataset.a="";b.textContent=t},3000)}}}
+two("rg",()=>{reset();wasRun=true;closeSet()});
+two("ra",()=>{const d=META.diff,c=META.cfg;META={rb:0,best:0,tot:0,diff:d,tut:0,ach:[],cfg:c};saveM();reset();wasRun=true;closeSet()});
+$("lo").onclick=()=>{lg("déconnexion");if(DB&&USER)DB.doc("players/"+USER).update({off:1}).catch(()=>{});setTimeout(()=>{ACC.cur=null;saveA();location.reload()},500)};
+two("da",()=>{lg("compte supprimé");try{localStorage.removeItem("fuelup_"+USER);localStorage.removeItem("fuelmeta_"+USER)}catch(e){}delete ACC.users[USER];ACC.cur=null;saveA();setTimeout(()=>location.reload(),500)});
+applyCfg();
+if(USER&&!META.tut){S.run=false;tut()}
+let mode=1,tries=0,lock=0;
+async function hp(pw,salt){const e=new TextEncoder(),k=await crypto.subtle.importKey("raw",e.encode(pw),"PBKDF2",false,["deriveBits"]);
+ const b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:e.encode(salt),iterations:100000,hash:"SHA-256"},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function setMode(m){mode=m;$("lt1").className=m==1?"on":"";$("lt2").className=m==2?"on":"";$("lc").style.display=m==2?"block":"none";$("lg").textContent=m==1?"Se connecter":"Créer le compte";$("lp").autocomplete=m==1?"current-password":"new-password";$("lm").textContent=""}
+function showLogin(){$("login").style.display="block";setMode(1)}
+$("lt1").onclick=()=>setMode(1);$("lt2").onclick=()=>setMode(2);
+async function go(){
+ const m=$("lm"),n=$("lu").value.trim().toLowerCase(),pw=$("lp").value;
+ if(Date.now()<lock){m.textContent="Trop d'essais. Réessaie dans "+Math.ceil((lock-Date.now())/1000)+" s.";return}
+ if(n=="proprietaire"){m.textContent="Ce nom est réservé.";return}
+ if(!/^[a-z0-9_-]{3,20}$/.test(n)){m.textContent="Nom : 3 à 20 caractères (lettres, chiffres, _ ou -).";return}
+ if(pw.length<6){m.textContent="Mot de passe : 6 caractères minimum.";return}
+ try{localStorage.setItem("fuelt","1")}catch(e){m.textContent="Le stockage du navigateur est bloqué : connexion impossible.";return}
+ const k="u_"+n;
+ if(mode==2){
+  if(pw!=$("lc").value){m.textContent="Les mots de passe ne correspondent pas.";return}
+  if(ACC.users[k]){m.textContent="Ce nom est déjà pris.";return}
+  if(!Object.keys(ACC.users).length){try{["fuelup","fuelmeta"].forEach(b=>{const v=localStorage.getItem(b);if(v)localStorage.setItem(b+"_"+k,v)})}catch(e){}}
+  const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");
+  ACC.users[k]={salt,hash:await hp(pw,salt)};try{localStorage.setItem("fuelnew","1")}catch(e){}
+ }else{
+  const u=ACC.users[k];
+  if(!u||!u.hash||(await hp(pw,u.salt))!==u.hash){if(++tries>=5){lock=Date.now()+30000;tries=0}lg("échec connexion",n);m.textContent="Nom ou mot de passe incorrect.";return}
+ }
+ ACC.cur=k;saveA();location.reload()}
+$("lg").onclick=go;$("login").onkeydown=e=>{if(e.key=="Enter")go()};
+$("sp2").onchange=()=>{$("lp").type=$("lc").type=$("sp2").checked?"text":"password"};
+$("ow").onclick=()=>{try{if(!Object.keys(ACC.users).length)["fuelup","fuelmeta"].forEach(b=>{const v=localStorage.getItem(b);if(v)localStorage.setItem(b+"_u_proprietaire",v)})}catch(e){}
+ ACC.users.u_proprietaire={owner:1};ACC.cur="u_proprietaire";saveA();location.reload()};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=t=>t?new Date(t).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+const isOn=p=>!p.off&&Date.now()-p.t<75000;
+let PL=[],EV=[],unsubs=[];
+function renderAdmin(){
+ const on=PL.filter(isOn).length;
+ $("as").textContent="🟢 "+on+" en ligne · "+PL.length+" joueurs · "+EV.length+" événements récents";
+ $("ap").innerHTML='<table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th align=left>Joueur</th><th>Jour</th><th>Argent</th><th>Stations</th><th>Renaiss.</th><th>Vu</th></tr>'+PL.slice().sort((a,b)=>b.t-a.t).map(p=>'<tr style="border-top:1px solid var(--bd)"><td>'+(isOn(p)?"🟢 ":"⚪ ")+esc(p.n)+'</td><td align=center>'+esc(p.day)+'</td><td align=center>'+esc(p.cash)+' $</td><td align=center>'+esc(p.sta)+'</td><td align=center>'+esc(p.rb)+'</td><td align=center>'+fd(p.t)+'</td></tr>').join("")+'</table>';
+ const q=$("af").value.toLowerCase();
+ $("ae").innerHTML=EV.filter(e=>!q||(e.u+" "+e.k+" "+e.d).toLowerCase().includes(q)).map(e=>'<div style="padding:4px 0;border-top:1px solid var(--bd)"><span style="color:var(--mut)">'+fd(e.t)+'</span> <b>'+esc(e.u)+'</b> · '+esc(e.k)+(e.d?' <span style="color:var(--mut)">'+esc(e.d)+'</span>':"")+'</div>').join("")||"Aucun événement."}
+function closeAdmin(){$("admin").style.display="none";unsubs.forEach(f=>f());unsubs=[]}
+$("adm").onclick=()=>{if(!DB)return;$("admin").style.display="flex";unsubs.forEach(f=>f());
+ unsubs=[DB.collection("players").onSnapshot(sn=>{PL=sn.docs.map(d=>d.data());renderAdmin()},()=>{$("as").textContent="Accès refusé ou indisponible."}),
+ DB.collection("events").orderBy("t","desc").limit(150).onSnapshot(sn=>{EV=sn.docs.map(d=>d.data());renderAdmin()},()=>{})]};
+$("ax").onclick=closeAdmin;$("af").oninput=renderAdmin;
+two("ac",async()=>{try{const sn=await DB.collection("events").limit(200).get();await Promise.all(sn.docs.map(d=>DB.doc("events/"+d.id).delete()))}catch(e){}});
+let DB=null;
+function lg(k,d){if(!DB)return;try{DB.collection("events").add({u:USER?USER.slice(2):"?",k,d:d||"",t:Date.now()}).catch(()=>{})}catch(e){}}
+function hb(){if(!DB||!USER||document.hidden)return;try{DB.doc("players/"+USER).set({n:USER.slice(2),t:Date.now(),day:S.day,cash:Math.round(S.cash),sta:S.sta,rb:META.rb,tot:META.tot}).catch(()=>{})}catch(e){}}
+let ru=null;
+$("rk").onclick=()=>{if(!DB)return;$("rank").style.display="flex";if(ru)ru();
+ ru=DB.collection("players").orderBy("cash","desc").limit(10).onSnapshot(sn=>{$("rl").innerHTML=sn.docs.map((d,i)=>{const p=d.data();return '<div style="padding:6px 0;border-top:1px solid var(--bd)">'+(["🥇","🥈","🥉"][i]||(i+1)+".")+' <b>'+esc(p.n)+'</b> · '+esc(p.cash)+' $ · jour '+esc(p.day)+(p.rb?' · ♻️'+esc(p.rb):'')+'</div>'}).join("")||"Aucun joueur."},()=>{$("rl").textContent="Classement indisponible."})};
+$("rx").onclick=()=>{$("rank").style.display="none";if(ru)ru();ru=null};
+if(USER){loop();draw();setInterval(save,5000);requestAnimationFrame(anim)}else showLogin();
+(async()=>{try{if(typeof claude=="undefined")return;
+ const u=await claude.use("user"),own=!!(u&&u.isOwner());
+ if(own){if(!USER)$("ow").style.display="block";$("adm").style.display=""}
+ DB=await claude.use("db");if(!DB)return;$("rk").style.display="";
+ if(USER){try{if(localStorage.getItem("fuelnew")){localStorage.removeItem("fuelnew");lg("compte créé")}}catch(e){}lg("connexion",own?"propriétaire":"");hb();setInterval(hb,30000)}
+}catch(e){}})();
+</script></body></html>

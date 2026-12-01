@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fuel Up — Administration</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9eef8;--card:#fff;--ink:#0f1f3d;--mut:#5b6b8a;--blue:#1d4ed8;--or:#f97316;--bd:#d0d9ee;--ok:#15803d;--bad:#c2410c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0f1e;--card:#131a30;--ink:#eaf0ff;--mut:#93a1c4;--bd:#26304f;--ok:#4ade80;--bad:#fb923c}}
+:root[data-theme=dark]{--bg:#0a0f1e;--card:#131a30;--ink:#eaf0ff;--mut:#93a1c4;--bd:#26304f;--ok:#4ade80;--bad:#fb923c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS",Verdana,sans-serif}
+main{max-width:760px;margin:0 auto;padding:12px}
+.top{display:flex;justify-content:space-between;align-items:center;background:var(--blue);color:#fff;border-radius:14px;padding:12px 14px;border-bottom:4px solid var(--or)}
+.top b{font-size:20px}.top b i{color:var(--or);font-style:normal}.top span{font-size:13px;opacity:.9}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.card small{display:block;color:var(--mut);font-size:12px}.card b{font-size:22px}
+h3{margin:16px 0 6px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:420px}
+th{text-align:left;color:var(--mut);font-weight:600;padding:4px}td{padding:6px 4px;border-top:1px solid var(--bd)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.chips button,.act{border:1px solid var(--bd);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.chips button.on{background:var(--or);border-color:var(--or);color:#fff}
+.act{border-radius:10px;background:var(--blue);color:#fff;border:0}
+input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--ink);font-size:15px}
+.ev{padding:7px 0;border-top:1px solid var(--bd);font-size:13px}.ev:first-child{border-top:0}
+.mut{color:var(--mut)}
+#m{margin-top:30px;text-align:center;color:var(--mut)}
+#app{display:none}
+</style></head><body><main>
+<div class="top"><b>FUEL <i>UP</i> · Admin</b><span id="sy"></span></div>
+<div id="m">Chargement…</div>
+<div id="app">
+ <div class="cards">
+  <div class="card"><small>En ligne à la synchro</small><b id="c1">0</b></div>
+  <div class="card"><small>Joueurs</small><b id="c2">0</b></div>
+  <div class="card"><small>Événements</small><b id="c3">0</b></div>
+  <div class="card"><small>Échecs de connexion</small><b id="c4">0</b></div>
+ </div>
+ <h3>Joueurs</h3><div class="box" id="pl"></div>
+ <h3>Journal d'activité</h3>
+ <input id="q" placeholder="Rechercher un joueur ou une action…">
+ <div class="chips" id="ch"></div>
+ <div class="box" id="ev"></div>
+ <p><button class="act" id="ex">Exporter le journal (CSV)</button></p>
+ <p class="mut" style="font-size:12px">Ces données sont une copie du jeu, mise à jour quand Claude synchronise. Elles ne se rafraîchissent pas toutes seules.</p>
+</div>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=t=>t?new Date(t).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
+const cat=k=>/échec/.test(k)?"échecs":/connexion|compte/.test(k)?"accès":/achat|prêt/.test(k)?"achats":"jeu";
+const CATS=["tout","accès","échecs","achats","jeu"];
+let PL=[],EV=[],SY=0,fil="tout";
+const on=p=>!p.off&&SY&&SY-p.t<75000;
+function render(){
+ $("sy").textContent=SY?"Synchro : "+fd(SY):"Pas encore synchronisé";
+ $("c1").textContent=PL.filter(on).length;$("c2").textContent=PL.length;$("c3").textContent=EV.length;
+ $("c4").textContent=EV.filter(e=>cat(e.k)=="échecs").length;
+ $("pl").innerHTML=PL.length?'<table><tr><th>Joueur</th><th>Jour</th><th>Argent</th><th>Stations</th><th>Renaiss.</th><th>Vu</th></tr>'+PL.slice().sort((a,b)=>b.t-a.t).map(p=>'<tr><td>'+(on(p)?"🟢 ":"⚪ ")+esc(p.n)+'</td><td>'+esc(p.day)+'</td><td>'+esc(p.cash)+' $</td><td>'+esc(p.sta)+'</td><td>'+esc(p.rb)+'</td><td>'+fd(p.t)+'</td></tr>').join("")+'</table>':'<span class="mut">Aucun joueur pour l\'instant.</span>';
+ $("ch").innerHTML=CATS.map(c=>'<button data-c="'+c+'" class="'+(fil==c?"on":"")+'">'+c+'</button>').join("");
+ const q=$("q").value.toLowerCase();
+ const L=EV.filter(e=>(fil=="tout"||cat(e.k)==fil)&&(!q||(e.u+" "+e.k+" "+e.d).toLowerCase().includes(q)));
+ $("ev").innerHTML=L.map(e=>'<div class="ev"><span class="mut">'+fd(e.t)+'</span> <b>'+esc(e.u)+'</b> · '+esc(e.k)+(e.d?' <span class="mut">'+esc(e.d)+'</span>':"")+'</div>').join("")||'<span class="mut">Aucun événement.</span>'}
+$("ch").onclick=e=>{const b=e.target.closest("button");if(b){fil=b.dataset.c;render()}};
+$("q").oninput=render;
+$("ex").onclick=async()=>{try{const d=await claude.use("downloads");if(!d)return;
+ const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+ await d.save({filename:"fuelup-journal.csv",data:"date,joueur,action,detail\n"+EV.map(e=>[new Date(e.t).toISOString(),e.u,e.k,e.d].map(q).join(",")).join("\n")})}catch(e){}};
+(async()=>{try{
+ if(typeof claude=="undefined"){$("m").textContent="Ouvre cette page depuis Claude.";return}
+ const u=await claude.use("user");
+ if(!u||!u.isOwner()){$("m").textContent="Accès réservé à l'administrateur.";return}
+ const db=await claude.use("db");
+ if(!db){$("m").textContent="Base de données indisponible.";return}
+ $("m").style.display="none";$("app").style.display="block";render();
+ db.collection("players").onSnapshot(s=>{PL=s.docs.map(d=>d.data());render()});
+ db.collection("events").orderBy("t","desc").limit(300).onSnapshot(s=>{EV=s.docs.map(d=>d.data());render()});
+ db.doc("meta/sync").onSnapshot(s=>{SY=s.exists?s.data().t:0;render()});
+}catch(e){$("m").textContent="Erreur de chargement."}})();
+</script></body></html>
